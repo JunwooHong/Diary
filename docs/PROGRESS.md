@@ -25,12 +25,11 @@
 ### 已知限制
 
 - 还没有在真实手机上测试录音、口型和推送（需要 HTTPS 部署）
-- 数据库用 `create_all` 建表，没有 Alembic 迁移
 - 转写在 Web 进程内执行，服务重启时处理中的日记需要手动点“重试”
 - 提醒循环在 Web 进程里运行；多实例部署时要拆成单独的定时任务，否则会重复发送
 - 音频地址用 `?token=` 传 JWT；以后改成短期签名 URL
 - 卡通配音用浏览器自带的语音合成，不同手机音色差别很大
-- 没有找回密码、没有导出数据、没有注销账号
+- 没有找回密码
 
 ## V1.1 改版（2026-12-03）
 
@@ -41,13 +40,33 @@
   （LLM 或 mock），按内容签名缓存；前端逐句朗读，气泡同步显示当前句子，嘴巴跟着动
 - [x] 原声改为放在讲述下方的“那天的原声”列表里
 
-## 下一步 — V1.2
+## V1.2（2026-12-03，进行中）
+
+- [x] **Alembic 迁移**：`backend/migrations/`，启动时自动 `upgrade head`；
+  V1/V1.1 用 `create_all` 建的旧库会自动标记为 `0001` 再升级（SQLite 和 PostgreSQL 都验证过）
+- [x] **一键导出**：`GET /api/me/export` → zip（`diary.md` 方便阅读、`diary.json` 完整数据、`audio/` 原声）；设置页“导出全部日记”
+- [x] **注销账号**：`DELETE /api/me`（需再输一次密码），删除账号、日记、讲述稿、推送订阅和录音文件
+- [x] **管理员账号**：用户名 `admin` 登录，不需要邮箱（迁移 `0002` 加 `users.is_admin`）。
+  本地开发（`SECRET_KEY` 还是默认值）时密码默认 `admin123`；正式部署必须在 `.env` 设 `ADMIN_PASSWORD`，否则不创建管理员。
+  管理员在设置页能看到全站汇总统计（`GET /api/admin/stats`），**看不到任何人的日记内容**
+- [x] 登录框改为“邮箱或用户名”
+- [x] 测试：后端 11 个 pytest（Python 3.10 / 3.13）；Playwright 端到端：admin 登录 → 统计 → 导出下载；普通用户注册 → 注销
+
+### 改表结构的流程
+
+```bash
+cd backend
+# 1. 改 app/models.py
+alembic revision --autogenerate -m "说明"   # 2. 生成 migrations/versions/xxxx.py，检查一下内容
+alembic upgrade head                        # 3. 应用（启动服务时也会自动执行）
+alembic check                               # 模型与迁移一致时输出 No new upgrade operations detected
+```
+
+## 下一步
 
 - [ ] 部署到 HTTPS 服务器，真机测试（iPhone 添加到主屏幕、Android Chrome）
 - [ ] 接入真实 ASR 和 LLM，调小结的提示词
-- [ ] Alembic 迁移
-- [ ] 一键导出全部日记（录音 + 文字）、注销账号并删除数据
-- [ ] 找回密码
+- [ ] 找回密码（需要发信服务：SMTP 或邮件 API）
 
 ## V2 方向
 

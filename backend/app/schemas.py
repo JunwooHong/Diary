@@ -20,8 +20,12 @@ class RegisterIn(BaseModel):
 
 
 class LoginIn(BaseModel):
-    email: EmailStr
-    password: str
+    email: str = Field(min_length=1, max_length=255)  # 邮箱，或管理员用户名
+    password: str = Field(max_length=128)
+
+
+class DeleteAccountIn(BaseModel):
+    password: str = Field(max_length=128)
 
 
 class TokenOut(BaseModel):
@@ -63,6 +67,15 @@ class UserOut(ORM):
     timezone: str
     reminder_enabled: bool
     reminder_time: str
+    is_admin: bool = False
+
+
+class AdminStats(BaseModel):
+    users: int
+    entries: int
+    entries_today: int
+    audio_mb: float
+    failed_entries: int
 
 
 class ProfileUpdate(BaseModel):

@@ -3,7 +3,7 @@
 每天一分钟的语音日记。到点手机提醒你：“今天过得怎么样？”你对着手机说说发生了什么、心情如何。
 以后翻回某一天，**你自己捏的卡通形象**会把那天的事讲给你听。
 
-> 当前版本：**V1**。路线图和已知限制见 [docs/PROGRESS.md](docs/PROGRESS.md)。
+> 当前版本：**V1.2**。路线图和已知限制见 [docs/PROGRESS.md](docs/PROGRESS.md)。
 
 ## 功能（V1）
 
@@ -15,6 +15,8 @@
 - **时间线 + 日历 + 那年今日**：按日期浏览日记，看每月心情分布，首页回顾一周前/一个月前/一年前
 - **每日提醒**：自定义提醒时间；当天已经记录过就不提醒（Web Push，需要 HTTPS）
 - 可以修改文字、改心情、删除日记；每个人只能看到自己的日记
+- **导出 / 注销**：一键打包下载全部日记（文字 + 原声）；注销账号会删除所有数据
+- **管理员账号**：本地开发直接用 `admin` / `admin123` 登录（不用邮箱），设置页可看全站统计（只有数字，看不到日记内容）
 
 ## 项目结构
 
@@ -43,11 +45,12 @@ npm run dev                                   # http://localhost:5173
 ```
 
 默认使用 SQLite，语音识别和小结都是 mock（不调用外部服务，显示示例文字）。
+启动时会自动执行数据库迁移（Alembic）。改了 `app/models.py` 后运行 `alembic revision --autogenerate -m "说明"`。
 
 ## Docker（PostgreSQL）
 
 ```bash
-cp .env.example .env    # 修改 SECRET_KEY，按需配置 ASR / LLM
+cp .env.example .env    # 修改 SECRET_KEY 和 ADMIN_PASSWORD，按需配置 ASR / LLM
 docker compose up --build
 ```
 

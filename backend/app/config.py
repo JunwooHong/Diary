@@ -38,6 +38,19 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173"
 
+    # 管理员账号：用用户名登录，不需要邮箱。
+    # ADMIN_PASSWORD 留空时：本地开发（SECRET_KEY 还是默认值）自动用 admin123；正式部署则不创建管理员。
+    admin_username: str = "admin"
+    admin_password: str = ""
+
+    @property
+    def is_dev(self) -> bool:
+        return self.secret_key == "change-me-in-production"
+
+    @property
+    def effective_admin_password(self) -> str:
+        return self.admin_password or ("admin123" if self.is_dev else "")
+
 
 @lru_cache
 def get_settings() -> Settings:

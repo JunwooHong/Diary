@@ -2,8 +2,9 @@ import type { AvatarConfig, Mood } from './avatar/options'
 
 export interface User {
   id: number; email: string; display_name: string; avatar: AvatarConfig | null
-  timezone: string; reminder_enabled: boolean; reminder_time: string
+  timezone: string; reminder_enabled: boolean; reminder_time: string; is_admin: boolean
 }
+export interface AdminStats { users: number; entries: number; entries_today: number; audio_mb: number; failed_entries: number }
 export interface Entry {
   id: number; day: string; mood: Mood; mime_type: string; duration_ms: number | null
   transcript: string; summary: string; status: 'pending' | 'processing' | 'done' | 'failed'; error: string; created_at: string
@@ -56,7 +57,9 @@ export const api = {
     request<{ access_token: string }>('POST', '/api/auth/register', { email, password, display_name, timezone: localTimezone() }),
   login: (email: string, password: string) => request<{ access_token: string }>('POST', '/api/auth/login', { email, password }),
   me: () => request<User>('GET', '/api/me'),
-  updateMe: (data: Partial<Omit<User, 'id' | 'email'>>) => request<User>('PATCH', '/api/me', data),
+  updateMe: (data: Partial<Omit<User, 'id' | 'email' | 'is_admin'>>) => request<User>('PATCH', '/api/me', data),
+  deleteAccount: (password: string) => request<void>('DELETE', '/api/me', { password }),
+  adminStats: () => request<AdminStats>('GET', '/api/admin/stats'),
 
   today: () => request<{ day: string; entries: Entry[] }>('GET', '/api/today'),
   day: (day: string) => request<Entry[]>('GET', `/api/days/${day}`),
@@ -80,6 +83,18 @@ export const api = {
   pushKey: () => request<{ public_key: string }>('GET', '/api/push/public-key'),
   pushSubscribe: (sub: PushSubscriptionJSON) => request<void>('POST', '/api/push/subscribe', sub),
   pushTest: () => request<{ sent: number }>('POST', '/api/push/test'),
+}
+
+/** 下载全部日记（zip：文字 + 原声）。需要带登录信息，所以先取成 Blob 再触发下载。 */
+export async function downloadExport() {
+  const res = await fetch('/api/me/export', { headers: { Authorization: `Bearer ${getToken() ?? ''}` } })
+  if (!res.ok) throw new ApiError(res.status, `导出失败（${res.status}）`)
+  const name = /filename="?([^";]+)"?/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'diary-export.zip'
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url; a.download = name
+  document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
 export const audioUrl = (id: number) => `/api/entries/${id}/audio?token=${encodeURIComponent(getToken() ?? '')}`

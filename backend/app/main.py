@@ -8,16 +8,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .api import auth, entries, push
+from .api import account, admin, auth, entries, push
 from .config import get_settings
-from .db import Base, engine
+from .migrate import run_migrations
+from .api.admin import ensure_admin
 from .services.reminders import reminder_loop
 
 logging.basicConfig(level=logging.INFO)
 settings = get_settings()
 
-# V1 直接建表；字段稳定后改用 Alembic 迁移
-Base.metadata.create_all(engine)
+# 用 Alembic 建表/升级表结构；改模型后在 backend 目录运行 alembic revision --autogenerate -m "说明"
+run_migrations()
+ensure_admin()
 settings.upload_dir.mkdir(parents=True, exist_ok=True)
 if settings.secret_key == "change-me-in-production":
     logging.warning("SECRET_KEY 还是默认值，上线前一定要修改")
@@ -31,7 +33,7 @@ async def lifespan(app: FastAPI):
         task.cancel()
 
 
-app = FastAPI(title=settings.app_name, version="1.0.0", lifespan=lifespan)
+app = FastAPI(title=settings.app_name, version="1.2.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
@@ -39,7 +41,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-for r in (auth.router, entries.router, push.router):
+for r in (auth.router, account.router, admin.router, entries.router, push.router):
     app.include_router(r)
 
 
