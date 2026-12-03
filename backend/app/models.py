@@ -6,7 +6,14 @@ PushSubscription：浏览器 Web Push 订阅（一个用户可以有多台设备
 """
 
 from datetime import date, datetime, timezone
-from enum import StrEnum
+from enum import Enum
+
+try:
+    from enum import StrEnum
+except ImportError:  # Python 3.10
+    class StrEnum(str, Enum):
+        def __str__(self) -> str:
+            return str(self.value)
 
 from sqlalchemy import JSON, Date, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship

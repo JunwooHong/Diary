@@ -33,7 +33,7 @@ docs/PROGRESS.md    进度与路线图
 ## 本地开发
 
 ```bash
-cd backend
+cd backend                                     # 需要 Python 3.10+
 pip install -r requirements-dev.txt
 uvicorn app.main:app --reload --port 8000    # 接口文档 http://localhost:8000/docs
 pytest
