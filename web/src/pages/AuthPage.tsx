@@ -25,10 +25,10 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <div className="auth">
+    <main className="container auth">
       <Avatar mood="happy" size={120} config={{ skin: '#ffd34d', hair: 'none', hair_color: '#1f1a17', eyes: 'round', brows: 'soft', accessory: 'none', cheeks: true, background: '#ffe7c2' }} />
       <h1>说说今天</h1>
-      <p className="muted">每天一分钟，对着手机说说今天。<br />以后让卡通的自己，讲给你听。</p>
+      <p className="muted">每天一分钟，对着手机说说今天。<br />以后让卡通的自己，用“我”的口吻讲给你听。</p>
       <form onSubmit={submit} className="stack card">
         {mode === 'register' && <label>怎么称呼你<input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} /></label>}
         <label>邮箱<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
@@ -39,6 +39,6 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       <p className="muted small">
         {mode === 'login' ? <>还没有账号？<Link to="/register">注册</Link></> : <>已有账号？<Link to="/login">登录</Link></>}
       </p>
-    </div>
+    </main>
   )
 }

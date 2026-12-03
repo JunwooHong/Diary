@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, formatDay, type Entry } from '../api'
+import { Link } from 'react-router-dom'
+import { api, formatDay, type Entry, type Memory } from '../api'
 import { useAuth } from '../auth'
 import Avatar from '../avatar/Avatar'
-import { MOODS, type Mood } from '../avatar/options'
+import { MOODS, moodOf, type Mood } from '../avatar/options'
+import AppBar from '../components/AppBar'
 import { useBlink } from '../avatar/useTalking'
 import EntryCard from '../components/EntryCard'
 import { useRecorder } from '../useRecorder'
@@ -25,11 +27,12 @@ export default function TodayPage() {
   const [mood, setMood] = useState<Mood | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [memories, setMemories] = useState<Memory[]>([])
   const rec = useRecorder()
   const blink = useBlink()
 
   const load = useCallback(() => api.today().then((t) => { setDay(t.day); setEntries(t.entries) }).catch((e) => setError(e.message)), [])
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load(); api.memories().then(setMemories).catch(() => {}) }, [load])
 
   const pending = entries.some((e) => e.status === 'pending' || e.status === 'processing')
   useEffect(() => {
@@ -51,15 +54,18 @@ export default function TodayPage() {
   const faceMood: Mood = mood ?? (rec.state === 'recording' ? 'calm' : entries.at(-1)?.mood ?? 'happy')
 
   return (
-    <div className="stack-lg">
-      <div className="center-col">
-        <p className="muted small">{day && formatDay(day)}</p>
-        <Avatar config={user?.avatar} mood={faceMood} blink={blink} size={150} mouthOpen={rec.state === 'recording' ? 0.15 : 0} />
-        <h1>{greeting(user?.display_name ?? '')}</h1>
-        <p className="muted">{entries.length ? '还有什么想说的吗？' : '今天过得怎么样？跟我说说吧。'}</p>
-      </div>
-
-      <div className="recorder">
+    <>
+      <AppBar title="说说今天" />
+      <section className="hero">
+        <div className="hero-inner">
+          <Avatar config={user?.avatar} mood={faceMood} blink={blink} size={140} mouthOpen={rec.state === 'recording' ? 0.15 : 0} className="avatar-big" />
+          <p className="hero-date">{day && formatDay(day)}</p>
+          <h2 className="hero-title">{greeting(user?.display_name ?? '')}</h2>
+          <p className="hero-sub">{entries.length ? '还有什么想说的吗？' : '今天过得怎么样？跟我说说吧。'}</p>
+        </div>
+      </section>
+      <main className="container stack-lg">
+      <div className="card recorder">
         {rec.state === 'idle' && (rec.supported ? (
           <>
             <button className="rec-button" onClick={rec.start} aria-label="开始录音"><span className="dot" /></button>
@@ -91,9 +97,21 @@ export default function TodayPage() {
         {(rec.error || error) && <p className="error">{rec.error || error}</p>}
       </div>
 
+      {memories.length > 0 && (
+        <section className="stack">
+          <h2 className="section-title">那年今日</h2>
+          {memories.map((m) => (
+            <Link key={m.day} to={`/day/${m.day}`} className="card memory">
+              <div className="row"><strong>{m.label}</strong><span>{moodOf(m.mood).emoji}</span></div>
+              <p className="muted small">{m.preview || '点开听听那天的我怎么说'}</p>
+            </Link>
+          ))}
+        </section>
+      )}
+
       {entries.length > 0 && (
         <section className="stack">
-          <h2>今天的记录</h2>
+          <h2 className="section-title">今天的记录</h2>
           {entries.map((e) => (
             <EntryCard key={e.id} entry={e}
               onChange={(u) => setEntries((p) => p.map((x) => (x.id === u.id ? u : x)))}
@@ -101,6 +119,7 @@ export default function TodayPage() {
           ))}
         </section>
       )}
-    </div>
+      </main>
+    </>
   )
 }

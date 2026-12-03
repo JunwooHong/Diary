@@ -4,9 +4,10 @@ import { AuthProvider, useAuth } from './auth'
 import AuthPage from './pages/AuthPage'
 import TodayPage from './pages/TodayPage'
 import AvatarPage from './pages/AvatarPage'
-import CalendarPage from './pages/CalendarPage'
+import JournalPage from './pages/JournalPage'
 import DayPage from './pages/DayPage'
 import SettingsPage from './pages/SettingsPage'
+import { BookIcon, FaceIcon, GearIcon, MicIcon } from './components/Icons'
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
@@ -23,10 +24,10 @@ function TabBar() {
   if (!user?.avatar) return null
   return (
     <nav className="tabbar">
-      <NavLink to="/" end>🎙️<span>今天</span></NavLink>
-      <NavLink to="/calendar">📅<span>回忆</span></NavLink>
-      <NavLink to="/avatar">🧑‍🎨<span>形象</span></NavLink>
-      <NavLink to="/settings">⚙️<span>设置</span></NavLink>
+      <NavLink to="/" end><MicIcon /><span>今天</span></NavLink>
+      <NavLink to="/journal"><BookIcon /><span>日记</span></NavLink>
+      <NavLink to="/avatar"><FaceIcon /><span>形象</span></NavLink>
+      <NavLink to="/settings"><GearIcon /><span>设置</span></NavLink>
     </nav>
   )
 }
@@ -35,18 +36,17 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <main className="container">
-          <Routes>
-            <Route path="/login" element={<AuthPage mode="login" />} />
-            <Route path="/register" element={<AuthPage mode="register" />} />
-            <Route path="/" element={<RequireAuth><TodayPage /></RequireAuth>} />
-            <Route path="/avatar" element={<RequireAuth><AvatarPage /></RequireAuth>} />
-            <Route path="/calendar" element={<RequireAuth><CalendarPage /></RequireAuth>} />
-            <Route path="/day/:day" element={<RequireAuth><DayPage /></RequireAuth>} />
-            <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
+        <Routes>
+          <Route path="/login" element={<AuthPage mode="login" />} />
+          <Route path="/register" element={<AuthPage mode="register" />} />
+          <Route path="/" element={<RequireAuth><TodayPage /></RequireAuth>} />
+          <Route path="/avatar" element={<RequireAuth><AvatarPage /></RequireAuth>} />
+          <Route path="/journal" element={<RequireAuth><JournalPage /></RequireAuth>} />
+          <Route path="/calendar" element={<Navigate to="/journal?view=calendar" replace />} />
+          <Route path="/day/:day" element={<RequireAuth><DayPage /></RequireAuth>} />
+          <Route path="/settings" element={<RequireAuth><SettingsPage /></RequireAuth>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
         <TabBar />
       </BrowserRouter>
     </AuthProvider>

@@ -41,16 +41,17 @@ def summarize(text: str, mood: str, settings: Settings) -> str:
         return _mock_summary(text)
     if settings.llm_provider != "openai":
         raise RuntimeError(f"未知的 LLM_PROVIDER: {settings.llm_provider}")
+    return chat(PROMPT.format(mood=MOOD_WORDS.get(mood, mood), text=text[:8000]), settings)
+
+
+def chat(prompt: str, settings: Settings, temperature: float = 0.4) -> str:
+    """调用兼容 OpenAI /chat/completions 的服务。"""
     if not settings.llm_api_key:
         raise RuntimeError("LLM_API_KEY 未配置")
     resp = httpx.post(
         f"{settings.llm_api_base.rstrip('/')}/chat/completions",
         headers={"Authorization": f"Bearer {settings.llm_api_key}"},
-        json={
-            "model": settings.llm_model,
-            "messages": [{"role": "user", "content": PROMPT.format(mood=MOOD_WORDS.get(mood, mood), text=text[:8000])}],
-            "temperature": 0.4,
-        },
+        json={"model": settings.llm_model, "messages": [{"role": "user", "content": prompt}], "temperature": temperature},
         timeout=120,
     )
     resp.raise_for_status()

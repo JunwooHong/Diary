@@ -9,11 +9,12 @@ from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
-from ..models import Entry, EntryStatus, Mood, User
-from ..schemas import CalendarDay, EntryOut, EntryUpdate, TodayOut
+from ..models import DayStory, Entry, EntryStatus, Mood, User
+from ..schemas import CalendarDay, EntryOut, EntryUpdate, MemoryOut, StoryOut, TimelineDay, TodayOut
 from ..security import get_current_user, user_from_query_token
 from ..services.processing import process_entry
 from ..services.reminders import local_today
+from ..services.story import build_story, signature
 
 router = APIRouter(prefix="/api", tags=["entries"])
 
@@ -89,13 +90,80 @@ async def create_entry(
 
 @router.get("/days/{day}", response_model=list[EntryOut])
 def day_entries(day: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    try:
-        d = date.fromisoformat(day)
-    except ValueError:
-        raise HTTPException(422, "日期格式应为 YYYY-MM-DD")
+    d = _parse_day(day)
     return db.scalars(
         select(Entry).where(Entry.user_id == user.id, Entry.day == d).order_by(Entry.created_at)
     ).all()
+
+
+def _parse_day(day: str) -> date:
+    try:
+        return date.fromisoformat(day)
+    except ValueError:
+        raise HTTPException(422, "日期格式应为 YYYY-MM-DD")
+
+
+@router.get("/days/{day}/story", response_model=StoryOut)
+def day_story(day: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """卡通形象用第一人称讲述这一天。结果会缓存，日记内容变了才重新生成。"""
+    d = _parse_day(day)
+    entries = db.scalars(select(Entry).where(Entry.user_id == user.id, Entry.day == d).order_by(Entry.created_at)).all()
+    done = [e for e in entries if e.status == EntryStatus.done]
+    ready = len(done) == len(entries)
+    mood = Mood(entries[-1].mood) if entries else None
+    if not done:
+        return StoryOut(day=d, mood=mood, text="", ready=ready)
+
+    sig = signature(done)
+    cached = db.scalar(select(DayStory).where(DayStory.user_id == user.id, DayStory.day == d))
+    if cached and cached.signature == sig:
+        return StoryOut(day=d, mood=mood, text=cached.text, ready=ready)
+    try:
+        text = build_story(d, done, user.timezone, get_settings())
+    except Exception as exc:
+        raise HTTPException(502, f"讲述稿生成失败：{exc}")
+    if cached is None:
+        cached = DayStory(user_id=user.id, day=d, signature=sig, text=text)
+        db.add(cached)
+    else:
+        cached.signature, cached.text = sig, text
+    db.commit()
+    return StoryOut(day=d, mood=mood, text=text, ready=ready)
+
+
+@router.get("/timeline", response_model=list[TimelineDay])
+def timeline(
+    before: str | None = Query(default=None, description="只返回这一天之前的，用于翻页"),
+    limit: int = Query(default=10, ge=1, le=60),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    q = select(Entry.day).where(Entry.user_id == user.id)
+    if before:
+        q = q.where(Entry.day < _parse_day(before))
+    days = db.scalars(q.distinct().order_by(Entry.day.desc()).limit(limit)).all()
+    if not days:
+        return []
+    rows = db.scalars(
+        select(Entry).where(Entry.user_id == user.id, Entry.day.in_(days)).order_by(Entry.created_at)
+    ).all()
+    grouped: dict[date, list[Entry]] = {d: [] for d in days}
+    for e in rows:
+        grouped[e.day].append(e)
+    return [TimelineDay(day=d, mood=grouped[d][-1].mood, entries=grouped[d]) for d in days]
+
+
+@router.get("/memories", response_model=list[MemoryOut])
+def memories(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """“那年今日”：一周前、一个月前、一年前的今天写了什么。"""
+    today = _today(user)
+    out = []
+    for label, d in (("一周前", today - timedelta(days=7)), ("一个月前", today - timedelta(days=30)), ("一年前", today - timedelta(days=365))):
+        entries = db.scalars(select(Entry).where(Entry.user_id == user.id, Entry.day == d).order_by(Entry.created_at)).all()
+        if entries:
+            text = next((e.summary or e.transcript for e in entries if e.transcript), "")
+            out.append(MemoryOut(label=label, day=d, mood=entries[-1].mood, preview=text[:80]))
+    return out
 
 
 @router.get("/calendar", response_model=list[CalendarDay])

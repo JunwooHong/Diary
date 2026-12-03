@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import AppBar from '../components/AppBar'
 import { useAuth } from '../auth'
 import { currentSubscription, enablePush, pushSupported } from '../push'
 
@@ -41,8 +42,9 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="stack-lg">
-      <h1>设置</h1>
+    <>
+      <AppBar title="设置" />
+      <main className="container stack-lg">
       <section className="card stack">
         <label>怎么称呼你<input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /></label>
         <label className="check"><input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />每天提醒我记录</label>
@@ -65,6 +67,7 @@ export default function SettingsPage() {
       {msg && <p className="success">{msg}</p>}
       {error && <p className="error">{error}</p>}
       <button onClick={logout}>退出登录</button>
-    </div>
+      </main>
+    </>
   )
 }

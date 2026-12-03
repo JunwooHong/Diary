@@ -113,6 +113,26 @@ class TodayOut(BaseModel):
     entries: list[EntryOut]
 
 
+class StoryOut(BaseModel):
+    day: date
+    mood: Mood | None
+    text: str
+    ready: bool  # 当天还有录音在处理时为 False
+
+
+class TimelineDay(BaseModel):
+    day: date
+    mood: Mood
+    entries: list[EntryOut]
+
+
+class MemoryOut(BaseModel):
+    label: str  # 例如 “一周前”
+    day: date
+    mood: Mood
+    preview: str
+
+
 # ---------- 推送 ----------
 class PushKeys(BaseModel):
     p256dh: str = Field(max_length=255)

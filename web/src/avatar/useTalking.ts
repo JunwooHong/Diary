@@ -105,6 +105,19 @@ export function useSpeech() {
     window.speechSynthesis.speak(u)
   }, [])
 
+  /** 逐句朗读，onSentence 通知当前读到第几句（用于气泡字幕）。 */
+  const speakSentences = useCallback((sentences: string[], onSentence: (i: number) => void, onEnd: () => void) => {
+    let cancelled = false
+    const next = (i: number) => {
+      if (cancelled) return
+      if (i >= sentences.length) { onEnd(); return }
+      onSentence(i)
+      speak(sentences[i], () => next(i + 1))
+    }
+    next(0)
+    return () => { cancelled = true }
+  }, [speak])
+
   useEffect(() => stop, [stop])
-  return { speaking, open, speak, stop, supported: typeof window !== 'undefined' && 'speechSynthesis' in window }
+  return { speaking, open, speak, speakSentences, stop, supported: typeof window !== 'undefined' && 'speechSynthesis' in window }
 }

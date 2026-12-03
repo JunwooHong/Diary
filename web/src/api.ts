@@ -9,6 +9,9 @@ export interface Entry {
   transcript: string; summary: string; status: 'pending' | 'processing' | 'done' | 'failed'; error: string; created_at: string
 }
 export interface CalendarDay { day: string; count: number; mood: Mood }
+export interface Story { day: string; mood: Mood | null; text: string; ready: boolean }
+export interface TimelineDay { day: string; mood: Mood; entries: Entry[] }
+export interface Memory { label: string; day: string; mood: Mood; preview: string }
 
 const TOKEN_KEY = 'diary_token'
 export function getToken(): string | null {
@@ -57,6 +60,9 @@ export const api = {
 
   today: () => request<{ day: string; entries: Entry[] }>('GET', '/api/today'),
   day: (day: string) => request<Entry[]>('GET', `/api/days/${day}`),
+  story: (day: string) => request<Story>('GET', `/api/days/${day}/story`),
+  timeline: (before?: string) => request<TimelineDay[]>('GET', `/api/timeline${before ? `?before=${before}` : ''}`),
+  memories: () => request<Memory[]>('GET', '/api/memories'),
   calendar: (month: string) => request<CalendarDay[]>('GET', `/api/calendar?month=${month}`),
   createEntry: (blob: Blob, filename: string, mood: Mood, durationMs?: number, day?: string) => {
     const fd = new FormData()
@@ -77,6 +83,15 @@ export const api = {
 }
 
 export const audioUrl = (id: number) => `/api/entries/${id}/audio?token=${encodeURIComponent(getToken() ?? '')}`
+
+export function dayParts(iso: string) {
+  const d = new Date(iso + 'T00:00:00')
+  return {
+    day: d.getDate(),
+    weekday: d.toLocaleDateString('zh-CN', { weekday: 'short' }),
+    month: `${d.getFullYear()}年${d.getMonth() + 1}月`,
+  }
+}
 
 export function formatDay(iso: string) {
   const d = new Date(iso + 'T00:00:00')

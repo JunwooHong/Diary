@@ -93,3 +93,26 @@ def test_vapid_and_summary(client):
     key = client.get("/api/push/public-key").json()["public_key"]
     assert len(key) == 87  # 65 字节未压缩公钥的 base64url
     assert _mock_summary("今天去公园散步了。天气很好。" * 10).endswith("。")
+
+
+def test_story_timeline_memories(client):
+    h, _ = register(client, "s@example.com")
+    client.post("/api/entries", files={"file": AUDIO}, data={"mood": "happy", "day": "2026-11-20"}, headers=h)
+    client.post("/api/entries", files={"file": AUDIO}, data={"mood": "tired", "day": "2026-11-20"}, headers=h)
+    client.post("/api/entries", files={"file": AUDIO}, data={"mood": "calm", "day": "2026-11-22"}, headers=h)
+
+    s1 = client.get("/api/days/2026-11-20/story", headers=h).json()
+    assert s1["ready"] and s1["mood"] == "tired"
+    assert s1["text"].startswith("嗨，是我呀") and "有起有落" in s1["text"]
+    # 缓存：内容不变，结果一样；改了文字就重新生成
+    assert client.get("/api/days/2026-11-20/story", headers=h).json()["text"] == s1["text"]
+    eid = client.get("/api/days/2026-11-20", headers=h).json()[0]["id"]
+    client.patch(f"/api/entries/{eid}", json={"transcript": "我早上去爬山了，山顶风很大"}, headers=h)
+    s2 = client.get("/api/days/2026-11-20/story", headers=h).json()
+    assert "爬山" in s2["text"]
+    assert client.get("/api/days/2026-11-21/story", headers=h).json()["text"] == ""
+
+    tl = client.get("/api/timeline", headers=h).json()
+    assert [d["day"] for d in tl] == ["2026-11-22", "2026-11-20"] and len(tl[1]["entries"]) == 2
+    assert [d["day"] for d in client.get("/api/timeline", params={"before": "2026-11-22"}, headers=h).json()] == ["2026-11-20"]
+    assert isinstance(client.get("/api/memories", headers=h).json(), list)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import AppBar from '../components/AppBar'
 import { useAuth } from '../auth'
 import Avatar from '../avatar/Avatar'
 import {
@@ -58,10 +59,11 @@ export default function AvatarPage() {
   }
 
   return (
-    <div className="stack-lg">
+    <>
+      <AppBar title={first ? '捏一个卡通的你' : '我的形象'} />
+      <main className="container stack-lg">
       <div className="center-col">
-        <h1>{first ? '先捏一个卡通的你' : '我的形象'}</h1>
-        {first && <p className="muted">以后翻看日记时，就由它把那天的事讲给你听。</p>}
+        <p className="muted">以后翻看日记时，就由它用“我”的口吻，把那天的事讲给你听。</p>
         <Avatar config={cfg} mood={mood} blink={blink} size={200} className="avatar-big" />
         <div className="mood-row">
           {MOODS.map((m) => (
@@ -93,6 +95,7 @@ export default function AvatarPage() {
         <button onClick={randomize}>🎲 随机</button>
         <button className="primary grow" onClick={save} disabled={saving}>{saving ? '正在保存…' : first ? '就是它了，开始记录' : '保存'}</button>
       </div>
-    </div>
+      </main>
+    </>
   )
 }
