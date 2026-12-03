@@ -71,7 +71,13 @@ export default function TodayPage() {
             <button className="rec-button" onClick={rec.start} aria-label="开始录音"><span className="dot" /></button>
             <p className="muted small">说说发生了什么、心情怎么样，一两分钟就够</p>
           </>
-        ) : <p className="notice">这个浏览器不能直接录音（需要通过 HTTPS 打开网页）。</p>)}
+        ) : <p className="notice">这里不能直接录音（需要通过 HTTPS 打开网页）。可以选一段手机里的录音：</p>)}
+        {rec.state === 'idle' && (
+          <label className="file-pick">
+            选一段录音文件
+            <input type="file" accept="audio/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) rec.loadFile(f); e.target.value = '' }} />
+          </label>
+        )}
         {rec.state === 'recording' && (
           <>
             <button className="rec-button recording" onClick={rec.stop} aria-label="停止录音"><span className="square" /></button>

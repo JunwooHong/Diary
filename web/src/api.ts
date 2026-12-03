@@ -97,7 +97,11 @@ export async function downloadExport() {
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
 
-export const audioUrl = (id: number) => `/api/entries/${id}/audio?token=${encodeURIComponent(getToken() ?? '')}`
+export const audioUrl = (id: number): string => {
+  const demo = (globalThis as { __DIARY_DEMO__?: { audioUrl: (id: number) => string } }).__DIARY_DEMO__
+  if (demo) return demo.audioUrl(id) // 在线体验版
+  return `/api/entries/${id}/audio?token=${encodeURIComponent(getToken() ?? '')}`
+}
 
 export function dayParts(iso: string) {
   const d = new Date(iso + 'T00:00:00')

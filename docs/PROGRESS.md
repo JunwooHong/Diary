@@ -77,6 +77,14 @@ alembic check                               # 模型与迁移一致时输出 No 
 - [ ] 换成精细模型：Blender 做（或用 CC0 素材）带骨架的 glTF，头发/衣服做成可替换部件，表情用 blendshape
 - [ ] 更多衣服、发型；QQ秀式的换装商店界面
 
+## 在线体验版（每次做完都更新）
+
+- 链接：https://claude.ai/artifact/LnPMgag7m8N7BYKfFMbSWm （artifact slug `a033e1c6-2b5a-4e71-9715-a8cdbe7ffa12`，更新时发布到同一个 slug）
+- 构建：`cd web && npm run build:demo` → `web/dist-demo/`（`.env.demo` 里 `VITE_DEMO=1`）
+- 原理：`src/demo/mockApi.ts` 拦截 `fetch('/api/...')`，在浏览器里模拟后端；预置 6 天示例日记；路由用 MemoryRouter
+- 限制：页面框架不允许麦克风、下载、Service Worker → 用“选一段录音文件”代替录音；导出和通知提醒在体验版里不可用
+- 今天页新增“选一段录音文件”（正式版也有，可以上传手机里已有的录音）
+
 ## 下一步
 
 - [ ] 部署到 HTTPS 服务器，真机测试（iPhone 添加到主屏幕、Android Chrome）

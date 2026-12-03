@@ -64,6 +64,19 @@ export function useRecorder() {
     }
   }, [])
 
+  /** 不能录音时（或想用已有的录音），直接选一个音频文件。 */
+  const loadFile = useCallback((file: File) => {
+    setError('')
+    if (!file.type.startsWith('audio/') && !file.type.startsWith('video/webm')) { setError('请选择音频文件'); return }
+    const url = URL.createObjectURL(file)
+    const done = (ms: number) => { setAudio({ blob: file, url, durationMs: ms, filename: file.name }); setState('stopped') }
+    const probe = new Audio()
+    probe.preload = 'metadata'
+    probe.onloadedmetadata = () => done(Number.isFinite(probe.duration) ? probe.duration * 1000 : 0)
+    probe.onerror = () => done(0)
+    probe.src = url
+  }, [])
+
   const stop = useCallback(() => {
     window.clearInterval(timerRef.current)
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
@@ -74,5 +87,5 @@ export function useRecorder() {
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
   }, [])
 
-  return { state, elapsed, audio, error, supported, start, stop, reset, setAudio, setState }
+  return { state, elapsed, audio, error, supported, start, stop, reset, loadFile, setAudio, setState }
 }

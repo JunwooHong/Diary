@@ -164,3 +164,9 @@ audio { width: 100%; height: 40px; }
 .tabbar a span { font-size: 0.7rem; }
 .tabbar a.active { color: var(--primary); }
 .tabbar a.active svg { background: var(--primary-soft); border-radius: 999px; padding: 2px 12px; width: 48px; box-sizing: content-box; height: 22px; }
+
+/* 选择录音文件（不能录音时的备选） */
+.file-pick { display: inline-block; color: var(--primary); font-size: 0.9rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.file-pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+/* 在线体验版提示条 */
+.demo-banner { background: #fff4d6; color: #6b4e00; font-size: 0.8rem; text-align: center; padding: 0.35rem 0.75rem; }

@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, MemoryRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { AuthProvider, useAuth } from './auth'
 import AuthPage from './pages/AuthPage'
@@ -32,10 +32,15 @@ function TabBar() {
   )
 }
 
+// 在线体验版运行在别人的页面框架里，路由放在内存中
+const DEMO = import.meta.env.VITE_DEMO === '1'
+const Router = DEMO ? MemoryRouter : BrowserRouter
+
 export default function App() {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <Router>
+        {DEMO && <div className="demo-banner">在线体验版 · 数据只存在这台设备的浏览器里，语音识别用示例文字</div>}
         <Routes>
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
@@ -48,7 +53,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <TabBar />
-      </BrowserRouter>
+      </Router>
     </AuthProvider>
   )
 }
