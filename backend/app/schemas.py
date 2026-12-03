@@ -1,5 +1,6 @@
 import re
 from datetime import date, datetime
+from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -47,6 +48,12 @@ class Avatar(BaseModel):
     accessory: str = Field(default="none", max_length=20)
     cheeks: bool = True
     background: str = Field(default="#ffe7c2", pattern=r"^#[0-9a-fA-F]{6}$")
+    # 3D 小人（V1.3）
+    style: Literal["2d", "3d"] = "2d"
+    outfit: str = Field(default="tee", max_length=20)
+    top_color: str = Field(default="#00687B", pattern=r"^#[0-9a-fA-F]{6}$")
+    bottom_color: str = Field(default="#2b2d42", pattern=r"^#[0-9a-fA-F]{6}$")
+    shoes_color: str = Field(default="#f2efe9", pattern=r"^#[0-9a-fA-F]{6}$")
 
 
 def _check_tz(v: str | None) -> str | None:

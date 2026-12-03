@@ -62,6 +62,21 @@ alembic upgrade head                        # 3. 应用（启动服务时也会�
 alembic check                               # 模型与迁移一致时输出 No new upgrade operations detected
 ```
 
+## V1.3 3D 小人原型（2026-12-03）
+
+- [x] 形象编辑页可切换“平面头像 / 3D 小人”，保存在 `avatar.style`
+- [x] `web/src/avatar/Avatar3D.tsx`：three.js 用基础几何体拼的 Q 版全身小人（卡通渲染），
+  复用原有的肤色/发型/发色/眼睛/眉毛/配饰/腮红/背景，新增衣服（T恤/卫衣/连衣裙/背带裤）和上衣、裤子、鞋子颜色
+- [x] 会眨眼；5 种心情对应不同表情和姿势（开心挥手、难过低头掉眼泪……）；讲述时嘴巴跟着动、轻轻点头；可左右拖动转着看
+- [x] `AvatarView` 按设置选 2D/3D；three.js 按需懒加载（约 137 KB gzip），不支持 WebGL 时自动退回 2D
+- 已知：只在无头浏览器（SwiftShader）里截图验证过，还没在真机上看流畅度
+
+### 3D 下一步
+
+- [ ] 真机测试帧率和耗电，必要时降低分辨率/不动时停止渲染
+- [ ] 换成精细模型：Blender 做（或用 CC0 素材）带骨架的 glTF，头发/衣服做成可替换部件，表情用 blendshape
+- [ ] 更多衣服、发型；QQ秀式的换装商店界面
+
 ## 下一步
 
 - [ ] 部署到 HTTPS 服务器，真机测试（iPhone 添加到主屏幕、Android Chrome）

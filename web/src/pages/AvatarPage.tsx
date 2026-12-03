@@ -3,9 +3,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import AppBar from '../components/AppBar'
 import { useAuth } from '../auth'
-import Avatar from '../avatar/Avatar'
+import Avatar from '../avatar/AvatarView'
 import {
-  ACCESSORIES, BACKGROUNDS, BROWS, DEFAULT_AVATAR, EYES, HAIRS, HAIR_COLORS, MOODS, SKINS,
+  ACCESSORIES, BACKGROUNDS, BROWS, CLOTH_COLORS, DEFAULT_AVATAR, EYES, HAIRS, HAIR_COLORS, MOODS, OUTFITS, SHOES_COLORS, SKINS,
   type AvatarConfig, type Mood,
 } from '../avatar/options'
 import { useBlink } from '../avatar/useTalking'
@@ -52,10 +52,12 @@ export default function AvatarPage() {
 
   function randomize() {
     const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
-    setCfg({
+    setCfg((old) => ({
+      ...old,
+      outfit: pick(OUTFITS).value, top_color: pick(CLOTH_COLORS), bottom_color: pick(CLOTH_COLORS), shoes_color: pick(SHOES_COLORS),
       skin: pick(SKINS).value, hair: pick(HAIRS).value, hair_color: pick(HAIR_COLORS), eyes: pick(EYES).value,
       brows: pick(BROWS).value, accessory: pick(ACCESSORIES).value, cheeks: Math.random() > 0.3, background: pick(BACKGROUNDS),
-    })
+    }))
   }
 
   return (
@@ -64,13 +66,17 @@ export default function AvatarPage() {
       <main className="container stack-lg">
       <div className="center-col">
         <p className="muted">以后翻看日记时，就由它用“我”的口吻，把那天的事讲给你听。</p>
+        <div className="segmented">
+          <button className={cfg.style !== '3d' ? 'active' : ''} onClick={() => set('style', '2d')}>平面头像</button>
+          <button className={cfg.style === '3d' ? 'active' : ''} onClick={() => set('style', '3d')}>3D 小人</button>
+        </div>
         <Avatar config={cfg} mood={mood} blink={blink} size={200} className="avatar-big" />
         <div className="mood-row">
           {MOODS.map((m) => (
             <button key={m.key} className={mood === m.key ? 'mood active' : 'mood'} onClick={() => setMood(m.key)} title={m.label}>{m.emoji}</button>
           ))}
         </div>
-        <p className="muted small">点上面的表情，预览不同心情</p>
+        <p className="muted small">点上面的表情，预览不同心情{cfg.style === '3d' && '；左右拖动可以转着看'}</p>
       </div>
 
       <section className="card stack">
@@ -85,6 +91,17 @@ export default function AvatarPage() {
         <Chips items={BROWS} value={cfg.brows} onChange={(v) => set('brows', v)} />
         <h3>配饰</h3>
         <Chips items={ACCESSORIES} value={cfg.accessory} onChange={(v) => set('accessory', v)} />
+        {cfg.style === '3d' && (
+          <>
+            <h3>衣服</h3>
+            <Chips items={OUTFITS} value={cfg.outfit ?? 'tee'} onChange={(v) => set('outfit', v)} />
+            <h3>{cfg.outfit === 'dress' ? '裙子颜色' : '上衣颜色'}</h3>
+            <Swatches colors={CLOTH_COLORS} value={cfg.top_color ?? ''} onChange={(v) => set('top_color', v)} />
+            {cfg.outfit !== 'dress' && (<><h3>裤子颜色</h3><Swatches colors={CLOTH_COLORS} value={cfg.bottom_color ?? ''} onChange={(v) => set('bottom_color', v)} /></>)}
+            <h3>鞋子</h3>
+            <Swatches colors={SHOES_COLORS} value={cfg.shoes_color ?? ''} onChange={(v) => set('shoes_color', v)} />
+          </>
+        )}
         <label className="check"><input type="checkbox" checked={cfg.cheeks} onChange={(e) => set('cheeks', e.target.checked)} />腮红</label>
         <h3>背景</h3>
         <Swatches colors={BACKGROUNDS} value={cfg.background} onChange={(v) => set('background', v)} />

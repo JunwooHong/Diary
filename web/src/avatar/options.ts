@@ -7,6 +7,12 @@ export interface AvatarConfig {
   accessory: string
   cheeks: boolean
   background: string
+  /** 2d：平面头像；3d：QQ秀式的 3D Q版全身小人（下面几项只在 3D 时用到） */
+  style?: '2d' | '3d'
+  outfit?: string
+  top_color?: string
+  bottom_color?: string
+  shoes_color?: string
 }
 
 export type Mood = 'happy' | 'calm' | 'sad' | 'angry' | 'tired'
@@ -67,7 +73,17 @@ export const ACCESSORIES = [
 
 export const BACKGROUNDS = ['#ffe7c2', '#d9ecff', '#e3f4df', '#f6dcef', '#ece4ff', '#f1ece4']
 
+export const OUTFITS = [
+  { value: 'tee', label: 'T恤' },
+  { value: 'hoodie', label: '卫衣' },
+  { value: 'dress', label: '连衣裙' },
+  { value: 'overalls', label: '背带裤' },
+]
+export const CLOTH_COLORS = ['#00687B', '#f2efe9', '#2b2d42', '#e2546f', '#f4b942', '#7bb662', '#8e7cc3', '#5d7fb8']
+export const SHOES_COLORS = ['#f2efe9', '#2b2522', '#e2546f', '#5d7fb8', '#c98a3d']
+
 export const DEFAULT_AVATAR: AvatarConfig = {
   skin: '#f5c99b', hair: 'short', hair_color: '#1f1a17', eyes: 'round', brows: 'soft',
   accessory: 'none', cheeks: true, background: '#ffe7c2',
+  style: '2d', outfit: 'tee', top_color: '#00687B', bottom_color: '#2b2d42', shoes_color: '#f2efe9',
 }
